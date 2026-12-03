@@ -1,0 +1,7 @@
+[
+  "tests/test_utils/test_echo.py",
+  "tests/test_utils/test_sentinel.py",
+  "tests/test_utils/test_KeepOpenFile.py",
+  "tests/test_utils/test_LazyFile.py",
+  "tests/test_utils/test__detect_program_name.py"
+]

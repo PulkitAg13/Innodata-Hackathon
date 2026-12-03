@@ -1,0 +1,106 @@
+diff --git a/src/click/_termui_impl.py b/src/click/_termui_impl.py
+index 99ba7f9..2a8f75c 100644
+--- a/src/click/_termui_impl.py
++++ b/src/click/_termui_impl.py
+@@ -41,6 +41,12 @@ else:
+ 
+ 
+ class ProgressBar(t.Generic[V]):
++    _custom_tokens: dict[str, t.Callable[[ProgressBar[t.Any]], str]] = {}
++
++    @classmethod
++    def register_token(cls, name: str, func: t.Callable[[ProgressBar[t.Any]], str]) -> None:
++        cls._custom_tokens[name] = func
++
+     def __init__(
+         self,
+         iterable: cabc.Iterable[V] | None,
+@@ -59,7 +65,11 @@ class ProgressBar(t.Generic[V]):
+         color: bool | None = None,
+         update_min_steps: int = 1,
+         width: int = 30,
++        eta_smoothing: float = 0.0,
+     ) -> None:
++        if not (0.0 <= eta_smoothing <= 1.0):
++            raise ValueError("eta_smoothing must be between 0.0 and 1.0")
++        self.eta_smoothing = eta_smoothing
+         self.fill_char = fill_char
+         self.empty_char = empty_char
+         self.bar_template = bar_template
+@@ -238,13 +248,23 @@ class ProgressBar(t.Generic[V]):
+             if item_info is not None:
+                 info_bits.append(item_info)
+ 
++        ctx = {
++            "label": self.label,
++            "bar": self.format_bar(),
++            "info": self.info_sep.join(info_bits),
++        }
++        for token_name, func in self._custom_tokens.items():
++            try:
++                ctx[token_name] = func(self)
++            except Exception:
++                ctx[token_name] = ""
++
++        class SafeDict(dict):
++            def __missing__(self, key: str) -> str:
++                return ""
++
+         return (
+-            self.bar_template
+-            % {
+-                "label": self.label,
+-                "bar": self.format_bar(),
+-                "info": self.info_sep.join(info_bits),
+-            }
++            self.bar_template % SafeDict(ctx)
+         ).rstrip()
+ 
+     def render_progress(self) -> None:
+@@ -311,6 +331,10 @@ class ProgressBar(t.Generic[V]):
+         else:
+             step = time.time() - self.start
+ 
++        if self.avg and self.eta_smoothing > 0.0:
++            prev_avg = self.avg[-1]
++            step = self.eta_smoothing * prev_avg + (1.0 - self.eta_smoothing) * step
++
+         self.avg = self.avg[-6:] + [step]
+ 
+         self.eta_known = self.length is not None
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..8e5b3ac 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -416,6 +416,7 @@ def progressbar(
+     file: t.TextIO | None = None,
+     color: bool | None = None,
+     update_min_steps: int = 1,
++    eta_smoothing: float = 0.0,
+ ) -> ProgressBar[int]: ...
+ 
+ 
+@@ -437,6 +438,7 @@ def progressbar(
+     file: t.TextIO | None = None,
+     color: bool | None = None,
+     update_min_steps: int = 1,
++    eta_smoothing: float = 0.0,
+ ) -> ProgressBar[V]: ...
+ 
+ 
+@@ -457,6 +459,7 @@ def progressbar(
+     file: t.TextIO | None = None,
+     color: bool | None = None,
+     update_min_steps: int = 1,
++    eta_smoothing: float = 0.0,
+ ) -> ProgressBar[V]:
+     """This function creates an iterable context manager that can be used
+     to iterate over something while showing a progress bar.  It will
+@@ -596,6 +599,7 @@ def progressbar(
+         width=width,
+         color=color,
+         update_min_steps=update_min_steps,
++        eta_smoothing=eta_smoothing,
+     )
+ 
+ 

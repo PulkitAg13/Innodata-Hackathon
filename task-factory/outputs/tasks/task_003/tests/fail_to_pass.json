@@ -1,0 +1,7 @@
+[
+  "tests/test_feature.py::test_prompt_predicate_success",
+  "tests/test_feature.py::test_prompt_predicate_custom_retry_message",
+  "tests/test_feature.py::test_prompt_predicate_default_retry_message",
+  "tests/test_feature.py::test_prompt_predicate_with_default_value",
+  "tests/test_feature.py::test_prompt_predicate_exception_propagation"
+]

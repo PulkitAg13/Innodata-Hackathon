@@ -1,0 +1,5 @@
+# Core task-factory & Harbor runtime
+# Note: harbor==0.25.* already bundles python-dotenv, pydantic, jsonschema,
+# rich, typer, jinja2, and litellm.
+harbor>=0.25.0,<0.26.0
+pytest>=8.0.0

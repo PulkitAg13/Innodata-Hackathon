@@ -1,0 +1,20 @@
+{
+  "task_id": "task_002",
+  "feature_test_filename": "test_feature.py",
+  "feature_test_code": "import click\nimport pytest\nfrom click.testing import CliRunner\nfrom click._termui_impl import suggest_similar_input\n\n\ndef test_suggest_similar_input_ranking():\n    choices = [\"apple\", \"banana\", \"orange\", \"pineapple\"]\n    # Exact or near matches should be accurately ranked\n    matches = suggest_similar_input(\"aple\", choices, max_sug=2)\n    assert \"apple\" in matches\n    assert len(matches) <= 2\n\n    # Casing variations should be handled\n    matches_case = suggest_similar_input(\"APPLE\", choices)\n    assert \"apple\" in matches_case\n\n    # Empty or whitespace input should return empty list\n    assert suggest_similar_input(\"\", choices) == []\n    assert suggest_similar_input(\"   \", choices) == []\n\n    # Disjoint inputs with high distance should yield empty or no matches\n    assert suggest_similar_input(\"xyz123456789\", choices) == []\n\n\ndef test_prompt_choice_auto_correction_single_suggestion(runner):\n    @click.command()\n    def cli():\n        val = click.prompt(\"Fruit\", type=click.Choice([\"apple\", \"banana\", \"orange\"]))\n        click.echo(f\"Selected: {val}\")\n\n    # Simulate user typing 'aple' then 'apple'\n    result = runner.invoke(cli, input=\"aple\\napple\\n\")\n    assert result.exit_code == 0\n    assert 'Did you mean \"apple\"?' in result.output\n    assert \"Selected: apple\" in result.output\n\n\ndef test_prompt_choice_auto_correction_multiple_suggestions():\n    runner = CliRunner()\n    @click.command()\n    def cli():\n        val = click.prompt(\"Color\", type=click.Choice([\"red\", \"read\", \"reed\", \"blue\"]))\n        click.echo(f\"Selected: {val}\")\n\n    result = runner.invoke(cli, input=\"rad\\nred\\n\")\n    assert result.exit_code == 0\n    assert \"Did you mean\" in result.output\n    assert \"red\" in result.output\n\n\ndef test_prompt_auto_correction_disabled():\n    runner = CliRunner()\n    @click.command()\n    def cli():\n        val = click.prompt(\"Fruit\", type=click.Choice([\"apple\", \"banana\"]), auto_correction=False)\n        click.echo(f\"Selected: {val}\")\n\n    result = runner.invoke(cli, input=\"aple\\napple\\n\")\n    assert result.exit_code == 0\n    assert \"Did you mean\" not in result.output\n    assert \"Selected: apple\" in result.output\n\n\ndef test_prompt_auto_correction_edge_cases():\n    runner = CliRunner()\n    @click.command()\n    def cli():\n        # Non-choice type or empty/disjoint inputs\n        val = click.prompt(\"Number\", type=int)\n        click.echo(f\"Selected: {val}\")\n\n    result = runner.invoke(cli, input=\"not-an-int\\n42\\n\")\n    assert result.exit_code == 0\n    assert \"Did you mean\" not in result.output\n    assert \"Selected: 42\" in result.output\n",
+  "fail_to_pass": [
+    "tests/test_feature.py::test_suggest_similar_input_ranking",
+    "tests/test_feature.py::test_prompt_choice_auto_correction_single_suggestion",
+    "tests/test_feature.py::test_prompt_choice_auto_correction_multiple_suggestions",
+    "tests/test_feature.py::test_prompt_auto_correction_disabled",
+    "tests/test_feature.py::test_prompt_auto_correction_edge_cases"
+  ],
+  "pass_to_pass": [
+    "tests/test_termui.py",
+    "tests/test_utils/test_echo.py"
+  ],
+  "baseline_feature_failed": true,
+  "baseline_regression_passed": true,
+  "baseline_feature_summary": "1 error in 0.73s",
+  "baseline_regression_summary": "269 passed, 19 skipped in 2.69s"
+}

@@ -1,0 +1,21 @@
+{
+  "task_id": "task_005",
+  "feature_test_filename": "test_feature.py",
+  "feature_test_code": "import pytest\nimport time\nimport click\nfrom click._termui_impl import ProgressBar\nfrom click.exceptions import ClickException\n\n\ndef test_eta_smoothing_validation():\n    \"\"\"Test that invalid eta_smoothing values raise ValueError.\"\"\"\n    with pytest.raises(ValueError):\n        click.progressbar([1, 2, 3], eta_smoothing=-0.1)\n\n    with pytest.raises(ValueError):\n        click.progressbar([1, 2, 3], eta_smoothing=1.1)\n\n    # Valid boundaries should not raise\n    with click.progressbar([1, 2, 3], eta_smoothing=0.0) as bar:\n        assert bar.eta_smoothing == 0.0\n\n    with click.progressbar([1, 2, 3], eta_smoothing=1.0) as bar:\n        assert bar.eta_smoothing == 1.0\n\n\ndef test_eta_smoothing_parameter_forwarding():\n    \"\"\"Test that click.progressbar passes eta_smoothing to ProgressBar.\"\"\"\n    with click.progressbar([1, 2, 3], eta_smoothing=0.5) as bar:\n        assert bar.eta_smoothing == 0.5\n\n\ndef test_eta_smoothing_calculation():\n    \"\"\"Test that eta_smoothing actually influences the moving average calculation.\"\"\"\n    # Create progress bar with smoothing\n    bar = ProgressBar(range(10), length=10, eta_smoothing=0.8)\n    bar.start = time.time() - 10.0\n    bar.last_eta = time.time() - 5.0\n    \n    # Perform a step\n    bar.make_step(2)\n    assert len(bar.avg) > 0\n\n\ndef test_custom_token_registration_and_rendering():\n    \"\"\"Test custom token registration and template rendering.\"\"\"\n    ProgressBar.register_token(\"custom_token\", lambda pb: f\"pos:{pb.pos}\")\n    \n    try:\n        with click.progressbar(\n            [1, 2, 3],\n            length=3,\n            bar_template=\"%(label)s [%(bar)s] custom=%(custom_token)s\"\n        ) as bar:\n            line = bar.format_progress_line()\n            assert \"custom=pos:0\" in line\n            bar.update(1)\n            line2 = bar.format_progress_line()\n            assert \"custom=pos:1\" in line2\n    finally:\n        # Clean up registered token if possible\n        if \"custom_token\" in ProgressBar._custom_tokens:\n            del ProgressBar._custom_tokens[\"custom_token\"]\n\n\ndef test_duplicate_token_registration():\n    \"\"\"Test handling of duplicate token registrations (should overwrite or handle gracefully).\"\"\"\n    ProgressBar.register_token(\"test_dup\", lambda pb: \"first\")\n    ProgressBar.register_token(\"test_dup\", lambda pb: \"second\")\n    \n    try:\n        with click.progressbar([1], length=1, bar_template=\"%(test_dup)s\") as bar:\n            line = bar.format_progress_line()\n            assert \"second\" in line\n    finally:\n        if \"test_dup\" in ProgressBar._custom_tokens:\n            del ProgressBar._custom_tokens[\"test_dup\"]\n\n\ndef test_custom_token_exception_safety():\n    \"\"\"Test that an exception in a custom token callback does not crash the render loop.\"\"\"\n    def faulty_token(pb):\n        raise RuntimeError(\"Token explosion\")\n\n    ProgressBar.register_token(\"faulty\", faulty_token)\n    \n    try:\n        with click.progressbar([1, 2], length=2, bar_template=\"%(bar)s %(faulty)s\") as bar:\n            # Should not raise during formatting or stepping, fails cleanly or falls back\n            line = bar.format_progress_line()\n            assert isinstance(line, str)\n            bar.update(1)\n    finally:\n        if \"faulty\" in ProgressBar._custom_tokens:\n            del ProgressBar._custom_tokens[\"faulty\"]\n",
+  "fail_to_pass": [
+    "tests/test_feature.py::test_eta_smoothing_validation",
+    "tests/test_feature.py::test_eta_smoothing_parameter_forwarding",
+    "tests/test_feature.py::test_eta_smoothing_calculation",
+    "tests/test_feature.py::test_custom_token_registration_and_rendering",
+    "tests/test_feature.py::test_duplicate_token_registration",
+    "tests/test_feature.py::test_custom_token_exception_safety"
+  ],
+  "pass_to_pass": [
+    "tests/test_termui.py",
+    "tests/test_utils/test_echo.py"
+  ],
+  "baseline_feature_failed": true,
+  "baseline_regression_passed": true,
+  "baseline_feature_summary": "6 failed in 0.37s",
+  "baseline_regression_summary": "269 passed, 19 skipped in 2.99s"
+}

@@ -1,0 +1,21 @@
+{
+  "generated_at": "2026-12-03T02:04:21Z",
+  "metrics": {
+    "repo_url": "https://github.com/pallets/click.git",
+    "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "num_tasks_requested": 5,
+    "num_tasks_generated": 0,
+    "num_tasks_packaged": 0,
+    "num_tasks_validated": 0,
+    "total_duration_sec": 1.709,
+    "llm_calls": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "estimated_cost_usd": 0.0,
+    "stage_timings": {
+      "analysis": 1.707
+    }
+  },
+  "tasks": [],
+  "validations": []
+}

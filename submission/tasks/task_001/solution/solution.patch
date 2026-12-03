@@ -1,0 +1,206 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..ba45392 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -314,6 +314,183 @@ class Result:
+         return f"<{type(self).__name__} {exc_str}>"
+ 
+ 
++class VirtualFileSystem:
++    """An in-memory hierarchical file and directory storage mechanism
++    supporting standard file operations (read, write, delete, list).
++    """
++    def __init__(self) -> None:
++        # Maps normalized path strings to either None (for directories) or bytes (for files)
++        self._storage: dict[str, bytes | None] = {"": None}
++
++    def _normalize_path(self, path: str | os.PathLike[str]) -> str:
++        p = str(path).replace("\\", "/").strip("/")
++        return p
++
++    def mkdir(self, path: str | os.PathLike[str], exist_ok: bool = False) -> None:
++        norm = self._normalize_path(path)
++        if not norm:
++            if not exist_ok:
++                raise FileExistsError(f"Directory already exists: {path!r}")
++            return
++        # Check parent directories exist
++        parts = norm.split("/")
++        for i in range(1, len(parts)):
++            parent = "/".join(parts[:i])
++            if parent in self._storage and self._storage[parent] is not None:
++                raise NotADirectoryError(f"Parent path is a file: {parent}")
++            if parent not in self._storage:
++                self._storage[parent] = None
++
++        if norm in self._storage:
++            if self._storage[norm] is None and not exist_ok:
++                raise FileExistsError(f"Directory already exists: {path!r}")
++            elif self._storage[norm] is not None:
++                raise FileExistsError(f"Path exists as a file: {path!r}")
++        else:
++            self._storage[norm] = None
++
++    def write_bytes(self, path: str | os.PathLike[str], content: bytes) -> None:
++        norm = self._normalize_path(path)
++        if not norm:
++            raise IsADirectoryError(f"Cannot write to root directory: {path!r}")
++        
++        # Ensure parent directories exist
++        parts = norm.split("/")
++        for i in range(1, len(parts)):
++            parent = "/".join(parts[:i])
++            if parent in self._storage and self._storage[parent] is not None:
++                raise NotADirectoryError(f"Parent path is a file: {parent}")
++            if parent not in self._storage:
++                self._storage[parent] = None
++
++        if norm in self._storage and self._storage[norm] is not None:
++            raise FileExistsError(f"File already exists: {path!r}")
++
++        self._storage[norm] = content
++
++    def read_bytes(self, path: str | os.PathLike[str]) -> bytes:
++        norm = self._normalize_path(path)
++        if norm not in self._storage:
++            raise FileNotFoundError(f"File not found: {path!r}")
++        if self._storage[norm] is None:
++            raise IsADirectoryError(f"Path is a directory: {path!r}")
++        return t.cast(bytes, self._storage[norm])
++
++    def delete(self, path: str | os.PathLike[str]) -> None:
++        norm = self._normalize_path(path)
++        if norm not in self._storage:
++            raise FileNotFoundError(f"Path not found: {path!r}")
++        if self._storage[norm] is None:
++            # Check if directory has children
++            prefix = norm + "/"
++            for k in self._storage:
++                if k.startswith(prefix):
++                    raise OSError(f"Directory not empty: {path!r}")
++        del self._storage[norm]
++
++    def listdir(self, path: str | os.PathLike[str] = "") -> list[str]:
++        norm = self._normalize_path(path)
++        if norm:
++            if norm not in self._storage:
++                raise FileNotFoundError(f"Directory not found: {path!r}")
++            if self._storage[norm] is not None:
++                raise NotADirectoryError(f"Path is a file: {path!r}")
++            prefix = norm + "/"
++        else:
++            prefix = ""
++
++        results = set()
++        for k in self._storage:
++            if k == "":
++                continue
++            if prefix == "":
++                # Top level items
++                top = k.split("/")[0]
++                results.add(top)
++            elif k.startswith(prefix):
++                sub = k[len(prefix):]
++                if sub:
++                    top = sub.split("/")[0]
++                    results.add(top)
++        return sorted(list(results))
++
++
++class SandboxContext:
++    """A context manager that encapsulates the active virtual filesystem
++    and environment variable overrides during test execution.
++    """
++    def __init__(self, vfs: VirtualFileSystem, env: cabc.Mapping[str, str | None] | None = None) -> None:
++        self.vfs = vfs
++        self.env = env or {}
++        self._old_env: dict[str, str | None] = {}
++        self._patcher = None
++
++    def __enter__(self) -> SandboxContext:
++        for key, value in self.env.items():
++            self._old_env[key] = os.environ.get(key)
++            if value is None:
++                os.environ.pop(key, None)
++            else:
++                os.environ[key] = value
++
++        # Monkeypatch standard built-in open for this sandbox context
++        original_open = __builtins__["open"] if isinstance(__builtins__, dict) else getattr(__builtins__, "open", open)
++        vfs = self.vfs
++
++        def _mock_open(file, mode="r", buffering=-1, encoding=None, errors=None, newline=None, closefd=True, opener=None):
++            if isinstance(file, (str, os.PathLike)) and ("w" in mode or "a" in mode or "+" in mode or "r" in mode):
++                # Check if path should be intercepted
++                p_str = str(file)
++                # If it's an absolute path or relative path, check VFS containment or route it
++                try:
++                    if "w" in mode or "a" in mode:
++                        content = b""
++                        if "+" in mode or "r" in mode:
++                            try:
++                                content = vfs.read_bytes(p_str)
++                            except FileNotFoundError:
++                                content = b"".join()
++                        class VFSFileIO(io.BytesIO):
++                            def close(self):
++                                vfs.write_bytes(p_str, self.getvalue())
++                                super().close()
++                        bio = VFSFileIO(content)
++                        if "a" in mode:
++                            bio.seek(0, io.SEEK_END)
++                        if "b" in mode:
++                            return bio
++                        return io.TextIOWrapper(bio, encoding=encoding or "utf-8", errors=errors, newline=newline)
++                    elif "r" in mode:
++                        data = vfs.read_bytes(p_str)
++                        if "b" in mode:
++                            return io.BytesIO(data)
++                        return io.TextIOWrapper(io.BytesIO(data), encoding=encoding or "utf-8", errors=errors, newline=newline)
++                except (FileNotFoundError, IsADirectoryError, NotADirectoryError, FileExistsError):
++                    if "w" not in mode and "a" not in mode and "+" not in mode:
++                        raise
++            return original_open(file, mode=mode, buffering=buffering, encoding=encoding, errors=errors, newline=newline, closefd=closefd, opener=opener)
++
++        if isinstance(__builtins__, dict):
++            __builtins__["open"] = _mock_open
++        else:
++            import builtins
++            builtins.open = _mock_open
++        self._original_open = original_open
++        return self
++
++    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
++        for key, value in self._old_env.items():
++            if value is None:
++                os.environ.pop(key, None)
++            else:
++                os.environ[key] = value
++        if isinstance(__builtins__, dict):
++            __builtins__["open"] = self._original_open
++        else:
++            import builtins
++            builtins.open = self._original_open
++
++
+ class CliRunner:
+     """The CLI runner provides functionality to invoke a Click command line
+     script for unittesting purposes in a isolated environment.  This only
+@@ -794,3 +971,17 @@ class CliRunner:
+                     shutil.rmtree(dt)
+                 except OSError:
+                     pass
++
++    @contextlib.contextmanager
++    def isolated_filesystem_vfs(
++        self,
++        vfs: VirtualFileSystem | None = None,
++        env: cabc.Mapping[str, str | None] | None = None,
++    ) -> cabc.Generator[tuple[SandboxContext, VirtualFileSystem]]:
++        """Instantiates and enters a :class:`SandboxContext`, allowing commands
++        relying on file I/O to execute entirely within the virtual filesystem.
++        """
++        if vfs is None:
++            vfs = VirtualFileSystem()
++        with SandboxContext(vfs, env=env) as sandbox:
++            yield sandbox, vfs

@@ -1,0 +1,61 @@
+{
+  "task_001": {
+    "fail_to_pass_count": 5,
+    "pass_to_pass_files": [
+      "tests/test_testing.py",
+      "tests/test_options.py",
+      "tests/test_stream_lifecycle.py"
+    ],
+    "baseline_feature_failed": true,
+    "baseline_regression_passed": true,
+    "baseline_feature_summary": "1 error in 0.62s",
+    "baseline_regression_summary": "735 passed, 10 skipped, 30000 deselected in 8.89s"
+  },
+  "task_002": {
+    "fail_to_pass_count": 5,
+    "pass_to_pass_files": [
+      "tests/test_termui.py",
+      "tests/test_utils/test_echo.py"
+    ],
+    "baseline_feature_failed": true,
+    "baseline_regression_passed": true,
+    "baseline_feature_summary": "1 error in 0.73s",
+    "baseline_regression_summary": "269 passed, 19 skipped in 2.69s"
+  },
+  "task_003": {
+    "fail_to_pass_count": 5,
+    "pass_to_pass_files": [
+      "tests/test_termui.py",
+      "tests/test_utils/test_echo.py"
+    ],
+    "baseline_feature_failed": true,
+    "baseline_regression_passed": true,
+    "baseline_feature_summary": "5 failed in 0.37s",
+    "baseline_regression_summary": "269 passed, 19 skipped in 2.77s"
+  },
+  "task_004": {
+    "fail_to_pass_count": 6,
+    "pass_to_pass_files": [
+      "tests/test_utils/test_echo.py",
+      "tests/test_utils/test_sentinel.py",
+      "tests/test_utils/test_KeepOpenFile.py",
+      "tests/test_utils/test_LazyFile.py",
+      "tests/test_utils/test__detect_program_name.py"
+    ],
+    "baseline_feature_failed": true,
+    "baseline_regression_passed": true,
+    "baseline_feature_summary": "6 failed in 0.38s",
+    "baseline_regression_summary": "23 passed, 1 skipped in 0.53s"
+  },
+  "task_005": {
+    "fail_to_pass_count": 6,
+    "pass_to_pass_files": [
+      "tests/test_termui.py",
+      "tests/test_utils/test_echo.py"
+    ],
+    "baseline_feature_failed": true,
+    "baseline_regression_passed": true,
+    "baseline_feature_summary": "6 failed in 0.37s",
+    "baseline_regression_summary": "269 passed, 19 skipped in 2.99s"
+  }
+}

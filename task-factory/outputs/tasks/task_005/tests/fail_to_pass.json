@@ -1,0 +1,8 @@
+[
+  "tests/test_feature.py::test_eta_smoothing_validation",
+  "tests/test_feature.py::test_eta_smoothing_parameter_forwarding",
+  "tests/test_feature.py::test_eta_smoothing_calculation",
+  "tests/test_feature.py::test_custom_token_registration_and_rendering",
+  "tests/test_feature.py::test_duplicate_token_registration",
+  "tests/test_feature.py::test_custom_token_exception_safety"
+]

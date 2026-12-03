@@ -1,0 +1,7 @@
+[
+  "tests/test_feature.py::test_symbols_importable",
+  "tests/test_feature.py::test_vfs_basic_operations",
+  "tests/test_feature.py::test_vfs_edge_cases_and_exceptions",
+  "tests/test_feature.py::test_sandbox_context_and_env",
+  "tests/test_feature.py::test_cli_runner_isolated_filesystem_vfs"
+]

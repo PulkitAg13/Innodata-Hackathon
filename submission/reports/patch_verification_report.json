@@ -1,0 +1,60 @@
+{
+  "task_001": {
+    "modified_files": [
+      "src/click/testing.py"
+    ],
+    "patch_bytes": 8964,
+    "patch_applies_cleanly": true,
+    "feature_tests_passed": true,
+    "regression_tests_passed": true,
+    "solution_feature_summary": "5 passed in 0.17s",
+    "solution_regression_summary": "735 passed, 10 skipped, 30000 deselected in 9.84s"
+  },
+  "task_002": {
+    "modified_files": [
+      "src/click/_termui_impl.py",
+      "src/click/termui.py"
+    ],
+    "patch_bytes": 2976,
+    "patch_applies_cleanly": true,
+    "feature_tests_passed": true,
+    "regression_tests_passed": true,
+    "solution_feature_summary": "5 passed in 0.30s",
+    "solution_regression_summary": "269 passed, 19 skipped in 2.57s"
+  },
+  "task_003": {
+    "modified_files": [
+      "src/click/termui.py"
+    ],
+    "patch_bytes": 1517,
+    "patch_applies_cleanly": true,
+    "feature_tests_passed": true,
+    "regression_tests_passed": true,
+    "solution_feature_summary": "5 passed in 0.11s",
+    "solution_regression_summary": "269 passed, 19 skipped in 2.51s"
+  },
+  "task_004": {
+    "modified_files": [
+      "src/click/utils.py",
+      "src/click/core.py"
+    ],
+    "patch_bytes": 6418,
+    "patch_applies_cleanly": true,
+    "feature_tests_passed": true,
+    "regression_tests_passed": true,
+    "solution_feature_summary": "6 passed in 0.15s",
+    "solution_regression_summary": "23 passed, 1 skipped in 0.57s"
+  },
+  "task_005": {
+    "modified_files": [
+      "src/click/_termui_impl.py",
+      "src/click/termui.py"
+    ],
+    "patch_bytes": 3384,
+    "patch_applies_cleanly": true,
+    "feature_tests_passed": true,
+    "regression_tests_passed": true,
+    "solution_feature_summary": "6 passed in 0.19s",
+    "solution_regression_summary": "269 passed, 19 skipped in 2.61s"
+  }
+}

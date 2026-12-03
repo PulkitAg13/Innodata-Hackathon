@@ -1,0 +1,88 @@
+diff --git a/src/click/_termui_impl.py b/src/click/_termui_impl.py
+index 99ba7f9..0ceff37 100644
+--- a/src/click/_termui_impl.py
++++ b/src/click/_termui_impl.py
+@@ -32,6 +32,36 @@ from .utils import echo
+ V = t.TypeVar("V")
+ 
+ 
++def suggest_similar_input(user_input: str, choices: cabc.Iterable[str], max_sug: int = 3) -> list[str]:
++    import difflib
++
++    if not user_input or not user_input.strip():
++        return []
++
++    choices_list = list(choices)
++    if not choices_list:
++        return []
++
++    matches = difflib.get_close_matches(
++        user_input,
++        choices_list,
++        n=max_sug,
++        cutoff=0.6,
++    )
++    if not matches:
++        # Try case-insensitive matching if direct close matches failed or yielded none
++        lower_map = {c.lower(): c for c in choices_list}
++        lower_matches = difflib.get_close_matches(
++            user_input.lower(),
++            list(lower_map.keys()),
++            n=max_sug,
++            cutoff=0.6,
++        )
++        matches = [lower_map[m] for m in lower_matches]
++
++    return matches
++
++
+ if os.name == "nt":
+     BEFORE_BAR = "\r"
+     AFTER_BAR = "\n"
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..b621e9f 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -147,6 +147,7 @@ def prompt(
+     show_default: bool | str = True,
+     err: bool = False,
+     show_choices: bool = True,
++    auto_correction: bool = True,
+ ) -> str: ...
+ 
+ 
+@@ -162,6 +163,7 @@ def prompt(
+     show_default: bool | str = True,
+     err: bool = False,
+     show_choices: bool = True,
++    auto_correction: bool = True,
+ ) -> V: ...
+ 
+ 
+@@ -176,6 +178,7 @@ def prompt(
+     show_default: bool | str = True,
+     err: bool = False,
+     show_choices: bool = True,
++    auto_correction: bool = True,
+ ) -> V:
+     """Prompts a user for input.  This is a convenience function that can
+     be used to prompt a user for input later.
+@@ -272,7 +275,17 @@ def prompt(
+             result = value_proc(value)
+         except UsageError as e:
+             message = _mask_hidden_input(e.message, value) if hide_input else e.message
+-            echo(_("Error: {message}").format(message=message), err=err)
++            suggestion_suffix = ""
++            if auto_correction and isinstance(type, Choice):
++                from ._termui_impl import suggest_similar_input
++                matches = suggest_similar_input(value, type.choices, max_sug=3)
++                if matches:
++                    if len(matches) == 1:
++                        suggestion_suffix = f" Did you mean \"{matches[0]}\"?"
++                    else:
++                        quoted = ", ".join(f'"{m}"' for m in matches)
++                        suggestion_suffix = f" Did you mean one of these? {quoted}"
++            echo(_("Error: {message}{suggestion}").format(message=message, suggestion=suggestion_suffix), err=err)
+             continue
+         if not confirmation_prompt:
+             return result

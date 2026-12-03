@@ -1,0 +1,21 @@
+{
+  "task_id": "task_001",
+  "feature_test_filename": "test_feature.py",
+  "feature_test_code": "from __future__ import annotations\n\nimport os\nimport pytest\n\nimport click\nfrom click.testing import CliRunner, VirtualFileSystem, SandboxContext\n\n\ndef test_symbols_importable():\n    assert VirtualFileSystem is not None\n    assert SandboxContext is not None\n    assert hasattr(CliRunner, \"isolated_filesystem_vfs\")\n\n\ndef test_vfs_basic_operations():\n    vfs = VirtualFileSystem()\n    \n    # Test directory creation and listing\n    vfs.mkdir(\"dir1\")\n    assert \"dir1\" in vfs.listdir(\"\")\n    \n    # Test file write and read\n    vfs.write_bytes(\"dir1/hello.txt\", b\"hello virtual world\")\n    assert vfs.read_bytes(\"dir1/hello.txt\") == b\"hello virtual world\"\n    \n    # Test file deletion\n    vfs.delete(\"dir1/hello.txt\")\n    assert \"hello.txt\" not in vfs.listdir(\"dir1\")\n\n\ndef test_vfs_edge_cases_and_exceptions():\n    vfs = VirtualFileSystem()\n    \n    # Non-existent path read/write\n    with pytest.raises(FileNotFoundError):\n        vfs.read_bytes(\"nonexistent.txt\")\n        \n    with pytest.raises(FileNotFoundError):\n        vfs.delete(\"nonexistent.txt\")\n        \n    # Duplicate creation attempts\n    vfs.mkdir(\"mydir\")\n    with pytest.raises(FileExistsError):\n        vfs.mkdir(\"mydir\")\n        \n    vfs.write_bytes(\"mydir/file.txt\", b\"content\")\n    with pytest.raises(FileExistsError):\n        vfs.write_bytes(\"mydir/file.txt\", b\"other\")\n\n\ndef test_sandbox_context_and_env():\n    vfs = VirtualFileSystem()\n    vfs.write_bytes(\"config.ini\", b\"[settings]\\ndebug=true\")\n    \n    old_val = os.environ.get(\"CLICK_TEST_ENV\")\n    try:\n        with SandboxContext(vfs, env={\"CLICK_TEST_ENV\": \"active\"}) as sandbox:\n            assert os.environ[\"CLICK_TEST_ENV\"] == \"active\"\n            assert sandbox.vfs is vfs\n        # Environment should be restored on exit\n        assert os.environ.get(\"CLICK_TEST_ENV\") == old_val\n    finally:\n        if old_val is None:\n            os.environ.pop(\"CLICK_TEST_ENV\", None)\n        else:\n            os.environ[\"CLICK_TEST_ENV\"] = old_val\n\n\ndef test_cli_runner_isolated_filesystem_vfs():\n    @click.command()\n    @click.option(\"--filename\", default=\"test.txt\")\n    def cli(filename):\n        # Write and read using standard open or click utilities within isolated VFS\n        with open(filename, \"w\") as f:\n        \n            f.write(\"vfs content\")\n        \n        with open(filename, \"r\") as f:\n            click.echo(f.read())\n            \n    runner = CliRunner()\n    with runner.isolated_filesystem_vfs() as (sandbox, vfs):\n        result = runner.invoke(cli, [\"--filename\", \"output.txt\"])\n        assert result.exit_code == 0\n        assert \"vfs content\" in result.output\n        assert \"output.txt\" in vfs.listdir(\"\")\n        assert vfs.read_bytes(\"output.txt\") == b\"vfs content\"\n",
+  "fail_to_pass": [
+    "tests/test_feature.py::test_symbols_importable",
+    "tests/test_feature.py::test_vfs_basic_operations",
+    "tests/test_feature.py::test_vfs_edge_cases_and_exceptions",
+    "tests/test_feature.py::test_sandbox_context_and_env",
+    "tests/test_feature.py::test_cli_runner_isolated_filesystem_vfs"
+  ],
+  "pass_to_pass": [
+    "tests/test_testing.py",
+    "tests/test_options.py",
+    "tests/test_stream_lifecycle.py"
+  ],
+  "baseline_feature_failed": true,
+  "baseline_regression_passed": true,
+  "baseline_feature_summary": "1 error in 0.62s",
+  "baseline_regression_summary": "735 passed, 10 skipped, 30000 deselected in 8.89s"
+}

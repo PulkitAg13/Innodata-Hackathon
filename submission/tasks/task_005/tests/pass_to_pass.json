@@ -1,0 +1,4 @@
+[
+  "tests/test_termui.py",
+  "tests/test_utils/test_echo.py"
+]

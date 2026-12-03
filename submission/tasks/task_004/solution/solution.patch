@@ -1,0 +1,178 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..0f1bf69 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -690,6 +690,19 @@ class Context:
+         """
+         return self._exit_stack.callback(f)
+ 
++    def register_stream_cleanup(self, callback: t.Callable[..., t.Any]) -> t.Callable[..., t.Any]:
++        """Register a stream cleanup or teardown handler to be executed when
++        the context exits or is finalized.
++
++        :param callback: Callable to invoke during context teardown.
++        """
++        def safe_callback(*args: t.Any, **kwargs: t.Any) -> t.Any:
++            try:
++                return callback(*args, **kwargs)
++            except Exception:
++                pass
++        return self._exit_stack.callback(callback)
++
+     def close(self) -> None:
+         """Invoke all close callbacks registered with
+         :meth:`call_on_close`, and exit all context managers entered
+diff --git a/src/click/utils.py b/src/click/utils.py
+index 617ff5e..4307449 100644
+--- a/src/click/utils.py
++++ b/src/click/utils.py
+@@ -116,6 +116,8 @@ class _LazyFile:
+     atomic: bool
+     _f: t.IO[t.Any] | None
+     should_close: bool
++    on_close: t.Callable[[t.IO[t.Any]], t.Any] | None
++    _closed: bool
+ 
+     def __init__(
+         self,
+@@ -124,12 +126,15 @@ class _LazyFile:
+         encoding: str | None = None,
+         errors: str | None = "strict",
+         atomic: bool = False,
++        on_close: t.Callable[[t.IO[t.Any]], t.Any] | None = None,
+     ) -> None:
+         self.name = os.fspath(filename)
+         self.mode = mode
+         self.encoding = encoding
+         self.errors = errors
+         self.atomic = atomic
++        self.on_close = on_close
++        self._closed = False
+ 
+         if self.name == "-":
+             self._f, self.should_close = open_stream(filename, mode, encoding, errors)
+@@ -170,8 +175,18 @@ class _LazyFile:
+ 
+     def close(self) -> None:
+         """Closes the underlying file, no matter what."""
+-        if self._f is not None:
+-            self._f.close()
++        if not self._closed:
++            self._closed = True
++            try:
++                if self._f is not None:
++                    self._f.close()
++            finally:
++                if self.on_close is not None:
++                    target = self._f if self._f is not None else self
++                    try:
++                        self.on_close(target)
++                    except Exception:
++                        pass
+ 
+     def close_intelligently(self) -> None:
+         """This function only closes the file if it was opened by the lazy
+@@ -212,9 +227,13 @@ class _KeepOpenFile:
+     """
+ 
+     _file: t.IO[t.Any]
++    on_close: t.Callable[[t.IO[t.Any]], t.Any] | None
++    _closed: bool
+ 
+-    def __init__(self, file: t.IO[t.Any]) -> None:
++    def __init__(self, file: t.IO[t.Any], on_close: t.Callable[[t.IO[t.Any]], t.Any] | None = None) -> None:
+         self._file = file
++        self.on_close = on_close
++        self._closed = False
+ 
+     def __getattr__(self, name: str) -> t.Any:
+         return getattr(self._file, name)
+@@ -228,7 +247,24 @@ class _KeepOpenFile:
+         exc_value: BaseException | None,
+         tb: TracebackType | None,
+     ) -> None:
+-        pass
++        if self.on_close is not None and not self._closed:
++            self._closed = True
++            try:
++                self.on_close(self)
++            except Exception:
++                pass
++
++    def close(self) -> None:
++        if not self._closed:
++            self._closed = True
++            try:
++                self._file.close()
++            finally:
++                if self.on_close is not None:
++                    try:
++                        self.on_close(self)
++                    except Exception:
++                        pass
+ 
+     def __repr__(self) -> str:
+         return repr(self._file)
+@@ -385,6 +421,7 @@ def open_file(
+     errors: str | None = "strict",
+     lazy: bool = False,
+     atomic: bool = False,
++    on_close: t.Callable[[t.IO[t.Any]], t.Any] | None = None,
+ ) -> t.IO[t.Any]:
+     """Open a file, with extra behavior to handle ``'-'`` to indicate
+     a standard stream, lazy open on write, and atomic write. Similar to
+@@ -411,18 +448,52 @@ def open_file(
+         early, then closed until it is read again.
+     :param atomic: Write to a temporary file and replace the given file
+         on close.
++    :param on_close: Optional callback invoked when the stream is closed.
+ 
+     .. versionadded:: 3.0
+     """
+     if lazy:
+         return t.cast(
+-            "t.IO[t.Any]", _LazyFile(filename, mode, encoding, errors, atomic=atomic)
++            "t.IO[t.Any]", _LazyFile(filename, mode, encoding, errors, atomic=atomic, on_close=on_close)
+         )
+ 
+     f, should_close = open_stream(filename, mode, encoding, errors, atomic=atomic)
+ 
+     if not should_close:
+-        f = t.cast("t.IO[t.Any]", _KeepOpenFile(f))
++        f = t.cast("t.IO[t.Any]", _KeepOpenFile(f, on_close=on_close))
++    else:
++        class _WrappedFile:
++            def __init__(self, file: t.IO[t.Any], callback: t.Callable[[t.IO[t.Any]], t.Any] | None) -> None:
++                self._file = file
++                self._callback = callback
++                self._closed = False
++            def __getattr__(self, name: str) -> t.Any:
++                return getattr(self._file, name)
++            def close(self) -> None:
++                if not self._closed:
++                    self._closed = True
++                    try:
++                        self._file.close()
++                    finally:
++                        if self._callback is not None:
++                            try:
++                                self._callback(self)
++                            except Exception:
++                                pass
++            def __enter__(self) -> t.IO[t.Any]:
++                return self
++            def __exit__(
++                self,
++                exc_type: type[BaseException] | None,
++                exc_value: BaseException | None,
++                tb: TracebackType | None,
++            ) -> None:
++                self.close()
++            def __iter__(self) -> cabc.Iterator[t.AnyStr]:
++                return iter(self._file)
++            def __repr__(self) -> str:
++                return repr(self._file)
++        f = t.cast("t.IO[t.Any]", _WrappedFile(f, on_close))
+ 
+     return f
+ 

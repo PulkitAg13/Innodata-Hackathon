@@ -1,0 +1,20 @@
+{
+  "task_id": "task_003",
+  "feature_test_filename": "test_feature.py",
+  "feature_test_code": "import pytest\nimport click\nfrom click.testing import CliRunner\n\n\ndef test_prompt_predicate_success() -> None:\n    @click.command()\n    def cli() -> None:\n        val = click.prompt(\n            \"Enter even number\",\n            type=int,\n            predicate=lambda x: x % 2 == 0,\n        )\n        click.echo(f\"Success: {val}\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, input=\"3\\n4\\n\")\n    assert result.exit_code == 0\n    assert \"Success: 4\" in result.output\n\n\ndef test_prompt_predicate_custom_retry_message() -> None:\n    @click.command()\n    def cli() -> None:\n        val = click.prompt(\n            \"Enter positive\",\n            type=int,\n            predicate=lambda x: x > 0,\n            retry_message=\"Must be greater than zero!\",\n        )\n        click.echo(f\"Valid: {val}\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, input=\"-5\\n10\\n\")\n    assert result.exit_code == 0\n    assert \"Must be greater than zero!\" in result.output\n    assert \"Valid: 10\" in result.output\n\n\ndef test_prompt_predicate_default_retry_message() -> None:\n    @click.command()\n    def cli() -> None:\n        val = click.prompt(\n            \"Enter positive\",\n            type=int,\n            predicate=lambda x: x > 0,\n        )\n        click.echo(f\"Valid: {val}\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, input=\"-1\\n5\\n\")\n    assert result.exit_code == 0\n    assert \"Error: Invalid input.\" in result.output or \"Error\" in result.output\n    assert \"Valid: 5\" in result.output\n\n\ndef test_prompt_predicate_with_default_value() -> None:\n    @click.command()\n    def cli() -> None:\n        # Default value 2 should bypass predicate if user presses enter immediately,\n        # or if user inputs invalid then valid, predicate checks user input.\n        val = click.prompt(\n            \"Enter even\",\n            type=int,\n            default=2,\n            predicate=lambda x: x % 2 == 0,\n        )\n        click.echo(f\"Result: {val}\")\n\n    runner = CliRunner()\n    # Pressing enter directly accepts the default 2 without evaluating predicate against something invalid\n    result = runner.invoke(cli, input=\"\\n\")\n    assert result.exit_code == 0\n    assert \"Result: 2\" in result.output\n\n\ndef test_prompt_predicate_exception_propagation() -> None:\n    @click.command()\n    def cli() -> None:\n        def raising_predicate(x):\n            if x == 42:\n                raise ValueError(\"Custom error in predicate\")\n            return True\n\n        click.prompt(\"Number\", type=int, predicate=raising_predicate)\n\n    runner = CliRunner()\n    result = runner.invoke(cli, input=\"42\\n\")\n    assert result.exit_code != 0\n    assert isinstance(result.exception, ValueError)\n",
+  "fail_to_pass": [
+    "tests/test_feature.py::test_prompt_predicate_success",
+    "tests/test_feature.py::test_prompt_predicate_custom_retry_message",
+    "tests/test_feature.py::test_prompt_predicate_default_retry_message",
+    "tests/test_feature.py::test_prompt_predicate_with_default_value",
+    "tests/test_feature.py::test_prompt_predicate_exception_propagation"
+  ],
+  "pass_to_pass": [
+    "tests/test_termui.py",
+    "tests/test_utils/test_echo.py"
+  ],
+  "baseline_feature_failed": true,
+  "baseline_regression_passed": true,
+  "baseline_feature_summary": "5 failed in 0.37s",
+  "baseline_regression_summary": "269 passed, 19 skipped in 2.77s"
+}

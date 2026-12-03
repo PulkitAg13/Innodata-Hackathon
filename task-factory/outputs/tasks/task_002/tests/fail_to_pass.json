@@ -1,0 +1,7 @@
+[
+  "tests/test_feature.py::test_suggest_similar_input_ranking",
+  "tests/test_feature.py::test_prompt_choice_auto_correction_single_suggestion",
+  "tests/test_feature.py::test_prompt_choice_auto_correction_multiple_suggestions",
+  "tests/test_feature.py::test_prompt_auto_correction_disabled",
+  "tests/test_feature.py::test_prompt_auto_correction_edge_cases"
+]

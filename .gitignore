@@ -1,0 +1,13 @@
+# Environments & secrets
+.venv-click/
+.venv-factory/
+.env
+.env.*
+!.env.example
+
+# Caches & logs
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log
+task-factory/outputs/worktrees/

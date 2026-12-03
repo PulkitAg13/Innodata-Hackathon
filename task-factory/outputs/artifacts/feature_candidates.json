@@ -1,0 +1,202 @@
+[
+  {
+    "title": "Structured JSON Result Capture in CliRunner",
+    "summary": "Introduce a structured result format option in CliRunner that captures standard output, standard error, exit codes, and parsed option states as a dictionary or JSON object. This allows test suites to assert against structured command execution states directly without manual string parsing.",
+    "target_modules": [
+      "src/click/testing.py"
+    ],
+    "new_symbols": [
+      "Result.to_dict",
+      "CliRunner.invoke_structured"
+    ],
+    "novelty_rationale": "Click 8.5.1's Result class only exposes plain strings for stdout/stderr and integer exit codes, lacking any built-in structured representation or schema export for testing assertions.",
+    "distinctiveness": "Focuses entirely on test harness output introspection rather than command-line runtime behavior or option parsing.",
+    "complexity_score": 3,
+    "verified_absent_from_baseline": true,
+    "selection_reason": "Candidate rank 2: distinct title & symbols, complexity=3, verified absent from baseline."
+  },
+  {
+    "title": "Atomic Environment Variable Fallback Chain for Options",
+    "summary": "Allow options to define a prioritized list of fallback environment variables rather than a single string. Click will evaluate them sequentially during option value resolution and record the source and key of the first matching environment variable.",
+    "target_modules": [
+      "src/click/core.py"
+    ],
+    "new_symbols": [
+      "Option.envvar_fallback_list"
+    ],
+    "novelty_rationale": "Baseline Click option definitions accept only a single string or None for the `envvar` parameter, preventing automatic cascading fallbacks across multiple environment naming conventions.",
+    "distinctiveness": "Targets option initialization and parameter source resolution in core.py rather than output formatting or testing harnesses.",
+    "complexity_score": 3,
+    "verified_absent_from_baseline": true,
+    "selection_reason": "Candidate rank 12: distinct title & symbols, complexity=3, verified absent from baseline."
+  },
+  {
+    "title": "Interactive Prompt Retries with Custom Predicate Functions",
+    "summary": "Enhance termui prompt functions to accept a custom validation predicate function alongside type conversion, enabling automated looping and retry messages when user input fails domain-specific validation rules.",
+    "target_modules": [
+      "src/click/termui.py",
+      "src/click/_termui_impl.py"
+    ],
+    "new_symbols": [
+      "prompt.predicate",
+      "prompt.retry_message"
+    ],
+    "novelty_rationale": "Click 8.5.1 prompts only validate type conversion and value presence, requiring repetitive boilerplate loops in user code for complex semantic checks.",
+    "distinctiveness": "Extends interactive user input prompts in termui.py rather than parser, core command execution, or output formatting.",
+    "complexity_score": 3,
+    "verified_absent_from_baseline": true,
+    "selection_reason": "Candidate rank 3: distinct title & symbols, complexity=3, verified absent from baseline."
+  },
+  {
+    "title": "Customizable Help Section Weighting and Sorting",
+    "summary": "Introduce a section weighting mechanism on HelpFormatter and Command groups to reorder, group, or prioritize custom help sections (such as custom documentation blocks or environment variable lists) beyond the default Commands, Options, and Arguments order.",
+    "target_modules": [
+      "src/click/formatting.py",
+      "src/click/core.py"
+    ],
+    "new_symbols": [
+      "HelpFormatter.add_weighted_section",
+      "Command.help_section_weights"
+    ],
+    "novelty_rationale": "Current Click help generation uses fixed hardcoded ordering for standard sections and appends custom formatting panels arbitrarily without weight-based sorting.",
+    "distinctiveness": "Focuses exclusively on help text layout structuring and formatting rather than CLI parsing or execution flow.",
+    "complexity_score": 4,
+    "verified_absent_from_baseline": true,
+    "selection_reason": "Candidate rank 4: distinct title & symbols, complexity=4, verified absent from baseline."
+  },
+  {
+    "title": "Subcommand Group Dependency Injection via Context Meta Hooks",
+    "summary": "Add a hook mechanism on multi-command groups to execute dependency injection or setup factories before subcommand routing occurs, passing configured metadata directly into the child context.",
+    "target_modules": [
+      "src/click/core.py"
+    ],
+    "new_symbols": [
+      "Group.context_injector",
+      "Context.register_injection_hook"
+    ],
+    "novelty_rationale": "Click 8.5.1 manages contexts hierarchically but lacks a built-in hook decorator or attribute on Groups to intercept and inject resources into child contexts prior to subcommand dispatch.",
+    "distinctiveness": "Operates at the MultiCommand/Group lifecycle routing layer rather than parameter type conversion or terminal output rendering.",
+    "complexity_score": 4,
+    "verified_absent_from_baseline": true,
+    "selection_reason": "Candidate rank 5: distinct title & symbols, complexity=4, verified absent from baseline."
+  },
+  {
+    "title": "Regex Pattern Parameter Type with Named Group Extraction",
+    "summary": "Implement a specialized ParamType that matches input strings against a compiled regular expression and automatically unpacks named capture groups into dictionary parameters or attributes.",
+    "target_modules": [
+      "src/click/types.py"
+    ],
+    "new_symbols": [
+      "RegexPattern",
+      "RegexParamType"
+    ],
+    "novelty_rationale": "Click provides basic string types and choice types, but lacks a regex-driven parameter type that extracts structured sub-components from raw string arguments.",
+    "distinctiveness": "Extends Click's parameter type system in types.py rather than handling command line option parsing or terminal interactions.",
+    "complexity_score": 3,
+    "verified_absent_from_baseline": true,
+    "selection_reason": "Candidate rank 6: distinct title & symbols, complexity=3, verified absent from baseline."
+  },
+  {
+    "title": "Shell Completion Context-Aware Dynamic Provider Registry",
+    "summary": "Enable shell completion classes to register dynamic provider callables that inspect the current partial parsing state and return completion items conditioned on sibling option values.",
+    "target_modules": [
+      "src/click/shell_completion.py"
+    ],
+    "new_symbols": [
+      "ShellComplete.register_dynamic_provider",
+      "CompletionContext"
+    ],
+    "novelty_rationale": "Click 8.5.1 shell completion relies primarily on static choice lists or basic callback functions without a unified completion context object exposing sibling parameter states.",
+    "distinctiveness": "Centers entirely on shell completion generation and state inspection rather than core parsing or exception formatting.",
+    "complexity_score": 4,
+    "verified_absent_from_baseline": true,
+    "selection_reason": "Candidate rank 7: distinct title & symbols, complexity=4, verified absent from baseline."
+  },
+  {
+    "title": "Structured Parameter Validation Error Aggregation",
+    "summary": "Introduce a mode where parameter validation errors can be collected across all options and arguments during a single parse pass rather than failing fast on the first encountered invalid parameter.",
+    "target_modules": [
+      "src/click/core.py",
+      "src/click/exceptions.py"
+    ],
+    "new_symbols": [
+      "Context.collect_all_errors",
+      "ValidationErrorCollection"
+    ],
+    "novelty_rationale": "Click 8.5.1 raises usage errors and bad parameter exceptions immediately upon encountering the first invalid argument or option, preventing multi-error feedback.",
+    "distinctiveness": "Alters core parameter processing flow and exception aggregation rather than prompt formatting or stream management.",
+    "complexity_score": 4,
+    "verified_absent_from_baseline": true,
+    "selection_reason": "Candidate rank 8: distinct title & symbols, complexity=4, verified absent from baseline."
+  },
+  {
+    "title": "Color Palette and Theme Definition for CLI Styling",
+    "summary": "Provide a centralized theme configuration mechanism for click.style and echo functions, allowing users to define named color palettes and semantic styles (e.g., success, warning, error) applied globally across commands.",
+    "target_modules": [
+      "src/click/termui.py",
+      "src/click/utils.py",
+      "src/click/globals.py"
+    ],
+    "new_symbols": [
+      "Theme",
+      "set_active_theme",
+      "get_active_theme"
+    ],
+    "novelty_rationale": "Click 8.5.1 style function accepts explicit fg, bg, and modifier keyword arguments per call without any global theme or palette configuration registry.",
+    "distinctiveness": "Targets terminal styling and aesthetic configuration rather than command execution trees or parser mechanics.",
+    "complexity_score": 3,
+    "verified_absent_from_baseline": true,
+    "selection_reason": "Candidate rank 1: distinct title & symbols, complexity=3, verified absent from baseline."
+  },
+  {
+    "title": "Stream Lifecycle Event Hooks and Auto-Cleanup Handlers",
+    "summary": "Add stream lifecycle callback hooks to open_file and context management to execute custom cleanup or flushing functions when CLI streams are closed upon command completion.",
+    "target_modules": [
+      "src/click/utils.py",
+      "src/click/core.py"
+    ],
+    "new_symbols": [
+      "open_file.on_close",
+      "Context.register_stream_cleanup"
+    ],
+    "novelty_rationale": "Click 8.5.1 wraps and manages files automatically via _LazyFile and _KeepOpenFile, but provides no hook points for external code to execute actions upon stream closure.",
+    "distinctiveness": "Focuses on file stream lifecycle management in utils.py and core.py rather than string wrapping or user prompting.",
+    "complexity_score": 3,
+    "verified_absent_from_baseline": true,
+    "selection_reason": "Candidate rank 9: distinct title & symbols, complexity=3, verified absent from baseline."
+  },
+  {
+    "title": "Progress Bar ETA Smoothing and Custom Format Tokens",
+    "summary": "Extend ProgressBar to support customizable smoothing factors for ETA calculations and register custom format tokens via format string templates.",
+    "target_modules": [
+      "src/click/_termui_impl.py",
+      "src/click/termui.py"
+    ],
+    "new_symbols": [
+      "ProgressBar.register_token",
+      "ProgressBar.eta_smoothing"
+    ],
+    "novelty_rationale": "Click 8.5.1 progress bars have fixed formatting strings and internal ETA algorithms without user-extensible token renderers or smoothing configuration.",
+    "distinctiveness": "Enhances interactive terminal progress visualization in termui implementations rather than general-purpose parser or type utilities.",
+    "complexity_score": 3,
+    "verified_absent_from_baseline": true,
+    "selection_reason": "Candidate rank 10: distinct title & symbols, complexity=3, verified absent from baseline."
+  },
+  {
+    "title": "Mutually Exclusive Option Group Validation Decorator",
+    "summary": "Introduce a declarative decorator or parameter group class that enforces mutual exclusivity across a defined subset of command options, raising a descriptive usage error if more than one is supplied.",
+    "target_modules": [
+      "src/click/decorators.py",
+      "src/click/core.py"
+    ],
+    "new_symbols": [
+      "mutually_exclusive_options",
+      "OptionGroup"
+    ],
+    "novelty_rationale": "Click 8.5.1 has no native construct for enforcing that a set of options are mutually exclusive, forcing developers to write manual callback checks.",
+    "distinctiveness": "Combines decorator syntax with core option parsing validation specifically for mutual exclusivity rules.",
+    "complexity_score": 3,
+    "verified_absent_from_baseline": true,
+    "selection_reason": "Candidate rank 11: distinct title & symbols, complexity=3, verified absent from baseline."
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "task_id": "task_004",
+  "feature_test_filename": "test_feature.py",
+  "feature_test_code": "from __future__ import annotations\n\nimport pytest\nimport click\nfrom click.testing import CliRunner\nfrom click.utils import open_file, _LazyFile, _KeepOpenFile\n\n\ndef test_open_file_on_close_callback(tmp_path) -> None:\n    path = tmp_path / \"test.txt\"\n    called_with = []\n\n    def my_callback(stream):\n        called_with.append(stream)\n\n    with open_file(path, \"w\", on_close=my_callback) as f:\n        f.write(\"hello\")\n        assert len(called_with) == 0\n\n    assert len(called_with) == 1\n    assert called_with[0] is not None\n\n\ndef test_open_file_stdin_keep_open_file(monkeypatch) -> None:\n    called_with = []\n\n    def my_callback(stream):\n        called_with.append(stream)\n\n    # Simulate '-' stream opening\n    with open_file(\"-\", \"r\", on_close=my_callback) as f:\n        assert isinstance(f, _KeepOpenFile)\n        assert len(called_with) == 0\n\n    assert len(called_with) == 1\n\n\ndef test_open_file_already_closed_does_not_retrigger(tmp_path) -> None:\n    path = tmp_path / \"test.txt\"\n    call_count = 0\n\n    def my_callback(stream):\n        nonlocal call_count\n        call_count += 1\n\n    f = open_file(path, \"w\", on_close=my_callback)\n    f.write(\"content\")\n    f.close()\n    assert call_count == 1\n\n    # Second close should not invoke callback again\n    f.close()\n    assert call_count == 1\n\n\ndef test_context_register_stream_cleanup() -> None:\n    execution_order = []\n\n    @click.command()\n    @click.pass_context\n    def cli(ctx):\n        ctx.register_stream_cleanup(lambda: execution_order.append(\"first\"))\n        ctx.register_stream_cleanup(lambda: execution_order.append(\"second\"))\n\n    runner = CliRunner()\n    result = runner.invoke(cli)\n    assert result.exit_code == 0\n\n    # Standard context manager / stack LIFO order expected\n    assert execution_order == [\"second\", \"first\"]\n\n\ndef test_context_cleanup_on_exception_robustness() -> None:\n    execution_order = []\n\n    @click.command()\n    @click.pass_context\n    def cli(ctx):\n        def failing_cleanup():\n            execution_order.append(\"fail\")\n            raise RuntimeError(\"cleanup error\")\n\n        ctx.register_stream_cleanup(failing_cleanup)\n        ctx.register_stream_cleanup(lambda: execution_order.append(\"success\"))\n\n    runner = CliRunner()\n    result = runner.invoke(cli)\n    # Subsequent cleanups should still run even if one raises an exception\n    assert \"success\" in execution_order\n    assert \"fail\" in execution_order\n\n\ndef test_context_destruction_without_stream_closure() -> None:\n    cleaned_up = False\n\n    @click.command()\n    @click.pass_context\n    def cli(ctx):\n        nonlocal cleaned_up\n        ctx.register_stream_cleanup(lambda: setattr(sys_mod_ref(), \"cleaned_up\", True))\n\n    # Helper or simple scope check\n    # Let's use a local nonlocal flag directly\n    triggered = False\n\n    @click.command()\n    @click.pass_context\n    def cli2(ctx):\n        nonlocal triggered\n        ctx.register_stream_cleanup(lambda: nonlocal_set())\n\n    def nonlocal_set():\n        nonlocal triggered\n        triggered = True\n\n    runner = CliRunner()\n    runner.invoke(cli2)\n    assert triggered is True\n",
+  "fail_to_pass": [
+    "tests/test_feature.py::test_open_file_on_close_callback",
+    "tests/test_feature.py::test_open_file_stdin_keep_open_file",
+    "tests/test_feature.py::test_open_file_already_closed_does_not_retrigger",
+    "tests/test_feature.py::test_context_register_stream_cleanup",
+    "tests/test_feature.py::test_context_cleanup_on_exception_robustness",
+    "tests/test_feature.py::test_context_destruction_without_stream_closure"
+  ],
+  "pass_to_pass": [
+    "tests/test_utils/test_echo.py",
+    "tests/test_utils/test_sentinel.py",
+    "tests/test_utils/test_KeepOpenFile.py",
+    "tests/test_utils/test_LazyFile.py",
+    "tests/test_utils/test__detect_program_name.py"
+  ],
+  "baseline_feature_failed": true,
+  "baseline_regression_passed": true,
+  "baseline_feature_summary": "6 failed in 0.38s",
+  "baseline_regression_summary": "23 passed, 1 skipped in 0.53s"
+}

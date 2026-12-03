@@ -1,0 +1,8 @@
+[
+  "tests/test_feature.py::test_open_file_on_close_callback",
+  "tests/test_feature.py::test_open_file_stdin_keep_open_file",
+  "tests/test_feature.py::test_open_file_already_closed_does_not_retrigger",
+  "tests/test_feature.py::test_context_register_stream_cleanup",
+  "tests/test_feature.py::test_context_cleanup_on_exception_robustness",
+  "tests/test_feature.py::test_context_destruction_without_stream_closure"
+]
